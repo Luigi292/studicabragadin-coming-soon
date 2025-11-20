@@ -1,0 +1,43 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    
+    # Serve AVIF if supported
+    RewriteCond %{HTTP_ACCEPT} image/avif
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteCond %{REQUEST_FILENAME}.avif -f
+    RewriteRule ^(.+)\.(jpe?g|png|webp)$ $1.$2.avif [L,T=image/avif,E=expires:1]
+    
+    # Serve WebP if AVIF not supported
+    RewriteCond %{HTTP_ACCEPT} image/webp
+    RewriteCond %{REQUEST_FILENAME} -f
+    RewriteCond %{REQUEST_FILENAME}.webp -f
+    RewriteRule ^(.+)\.(jpe?g|png)$ $1.$2.webp [L,T=image/webp,E=expires:1]
+</IfModule>
+
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/css text/javascript application/javascript image/svg+xml
+</IfModule>
+
+<IfModule mod_headers.c>
+    # 1-year cache for static assets
+    <FilesMatch "\.(avif|webp|jpe?g|png|css|js|woff2)$">
+        Header set Cache-Control "max-age=31536000, public, immutable"
+    </FilesMatch>
+    
+    # Security headers
+    Header set X-Content-Type-Options "nosniff"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# MIME types
+AddType image/avif .avif
+AddType image/webp .webp
+AddType font/woff2 .woff2
+
+# Block sensitive files
+<FilesMatch "(\.htaccess|\.env|wp-config\.php)">
+    Require all denied
+</FilesMatch>
+
+# Disable server signature
+ServerSignature Off
